@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030304">
+<title>Tessera — Remix Cube</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#030304;--bone:#f2f1ee;--dim:rgba(242,241,238,.6);--m:#ff33f2;--g:#80ff26;--b:#4d66ff;--y:#ffd133;--mono:"Space Mono",ui-monospace,monospace;--sans:Jost,system-ui,"Noto Sans TC",sans-serif;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;font:300 16px/1.5 var(--sans)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;align-items:flex-start;padding:18px max(22px,4vw);z-index:5;pointer-events:none;font:400 11px/1.5 var(--mono);letter-spacing:.14em}
+#hud b{font-weight:700;font-size:14px;letter-spacing:.3em;display:block}#hud span{color:var(--dim)}
+#net{width:84px;height:63px;opacity:.9}
+#q{position:fixed;left:max(22px,4vw);top:calc(86px + env(safe-area-inset-top,0px));z-index:5;pointer-events:none;max-width:60vw;text-shadow:0 0 12px #030304}
+#q p{margin:0}#zh{font:400 20px/1.4 var(--sans);letter-spacing:.12em}#en{font:400 10px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-top:4px!important}
+#hd{position:fixed;left:0;right:0;top:calc(26vh + env(safe-area-inset-top,0px));text-align:center;z-index:4;pointer-events:none;margin:0;font:500 clamp(22px,5.4vw,44px)/1.1 var(--sans);letter-spacing:.01em;text-shadow:0 2px 24px #030304,0 0 6px #030304}
+#hint{position:fixed;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom,0px));text-align:center;z-index:4;pointer-events:none;margin:0 auto;max-width:34ch;color:var(--dim);font:400 11px/1.6 var(--mono);letter-spacing:.1em;opacity:0;transition:opacity 1s 1.4s}#hint.on{opacity:1}
+.ch{display:inline-block;opacity:0;transform:translateY(.5em) rotate(4deg);transition:opacity .45s,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*26ms)}
+.on .ch{opacity:1;transform:none}.kin:not(.on) .ch{transition-delay:0s;transition-duration:.15s}
+#legend{position:fixed;left:max(22px,4vw);bottom:calc(52px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;flex-wrap:wrap;z-index:6}
+#legend button{min-height:44px;padding:0 12px;font:400 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(242,241,238,.25);background:transparent;color:var(--dim);cursor:pointer;display:flex;align-items:center;gap:8px}
+#legend button[aria-pressed=true]{color:var(--bone);border-color:var(--c)}#legend i{width:9px;height:9px;background:var(--c);display:block;box-shadow:0 0 10px var(--c);opacity:.35}#legend button[aria-pressed=true] i{opacity:1}
+#stp{position:fixed;right:max(22px,4vw);bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:5;font:400 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-align:right;pointer-events:none;font-variant-numeric:tabular-nums}
+#wave{position:fixed;left:max(22px,4vw);right:max(22px,4vw);bottom:calc(14px + env(safe-area-inset-bottom,0px));height:26px;width:calc(100% - 2*max(22px,4vw));z-index:5;pointer-events:none}
+button{font:400 13px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--bone);background:rgba(255,51,242,.07);border:1px solid rgba(242,241,238,.4);min-height:48px;padding:0 26px;cursor:pointer;transition:background .2s,color .2s}
+button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+#gate button:hover{background:var(--bone);color:var(--ink)}
+#gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(3,3,4,.95);padding:24px;transition:opacity 1s,visibility 1s}
+#gate.out{opacity:0;visibility:hidden}#gate pre{margin:0 0 20px;font:400 18px/1.2 monospace;letter-spacing:.2em}
+#gate h1{font:700 clamp(34px,10vw,92px)/1 var(--mono);letter-spacing:.2em;margin:0 0 16px}
+#gate p{color:var(--dim);margin:0 0 30px;max-width:36ch}.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+@media (prefers-reduced-motion:reduce){.ch{transform:none;transition:opacity .3s}}
+</style></head><body>
+<canvas id="c" aria-label="Interactive 4 by 4 by 4 cube that remixes a beat as you twist it"></canvas>
+<div id="hud"><div><b>TESSERA</b><span>4×4×4 REMIX CUBE</span></div><canvas id="net" width="84" height="63" aria-hidden="true"></canvas></div>
+<div id="q" class="kin"><p id="zh"></p><p id="en"></p></div>
+<h1 id="hd" class="kin" data-t="Remix it with a twist"></h1>
+<p id="hint">Swipe a row to twist it · drag the dark to turn · tap a tile to play it</p>
+<div id="legend"></div><div id="stp">STEP 01 / 16<br>108 BPM · FRONT</div>
+<canvas id="wave" aria-hidden="true"></canvas>
+<div id="gate" role="dialog" aria-label="Enter"><pre aria-hidden="true"><span style="color:#ff33f2">■</span><span style="color:#80ff26">■</span><span style="color:#4d66ff">■</span><span style="color:#ffd133">■</span>
+<span style="color:#4d66ff">■</span><span style="color:#ffd133">■</span><span style="color:#ff33f2">■</span><span style="color:#80ff26">■</span></pre>
+<h1 id="gt"></h1><p>A cube that is also a beat. Twist it and the song rearranges. Sound is synthesized live.</p>
+<div class="btns"><button id="bs" disabled>Enter with sound</button><button id="bq" disabled>Enter quietly</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+const $=s=>document.querySelector(s),lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=x=>{x=clamp(x);return x*x*(3-2*x)};
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,ANDROID=/Android/i.test(navigator.userAgent),LOW=ANDROID&&((navigator.deviceMemory||4)<=4||(navigator.hardwareConcurrency||8)<=6);
+const V=THREE.Vector3,Q=THREE.Quaternion,NAMES=['kick','hat','pad','lead'],COL=[[1,.2,.95],[.5,1,.15],[.3,.4,1],[1,.82,.2]],HEX=['#ff33f2','#80ff26','#4d66ff','#ffd133'];
+const QUOTES=[['道常無名','The way is always nameless'],['當其無 有器之用','Its emptiness is its use'],['曲則全','Bent, and so whole'],['禍兮福之所倚','Fortune leans on misfortune'],['道生一 一生二 二生三','One, two, three, the ten thousand things'],['樸散則為器','The block breaks and becomes vessels'],['柔弱勝剛強','The soft overcomes the hard']];
+
+/* ---------- audio: 4 instruments read from the front face of the cube, 108 bpm ---------- */
+let AC,master,an,wb,muted=false,started=false,lastTk=0;const mute=[0,0,0,0],STEP=60/108/4,evq=[];let nextT=0,stp=0,seq=[];
+const clk=()=>AC?AC.currentTime:performance.now()/1000;
+function startAudio(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();master=AC.createGain();master.gain.value=0;master.gain.linearRampToValueAtTime(.85,AC.currentTime+1.5);an=AC.createAnalyser();an.fftSize=64;an.smoothingTimeConstant=.7;master.connect(an);master.connect(AC.destination);
+const n=AC.sampleRate,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;wb=b;nextT=AC.currentTime+.1;evq.length=0}
+function env(g,t,a,d,pk){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function voice(id,t,col,row){if(!AC)return;
+if(id==0){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);env(g,t,.004,.34,.95);o.connect(g).connect(master);o.start(t);o.stop(t+.45)}
+else if(id==1){const s=AC.createBufferSource();s.buffer=wb;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=7500;const g=AC.createGain();env(g,t,.002,.05,.22);s.connect(f).connect(g).connect(master);s.start(t,Math.random()*.5,.1)}
+else{const p=id==2,o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type=p?'triangle':'square';o.frequency.value=p?[110,130.8,146.8,164.8][col]*(row>1?1:2):[523.3,587.3,659.3,784][(3-row)&3];lp.type='lowpass';lp.frequency.value=p?900:2400;env(g,t,p?.03:.005,p?.9:.22,p?.2:.07);o.connect(lp).connect(g).connect(master);o.start(t);o.stop(t+1.1)}}
+function tick(v=1,p=1){if(!AC||AC.state!=='running')return;const t=AC.currentTime;if(t-lastTk<(LOW?.06:.03))return;lastTk=t;const s=AC.createBufferSource();s.buffer=wb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=(2000+Math.random()*2000)*p;f.Q.value=3;const q=AC.createGain();q.gain.setValueAtTime(v*.5,t);q.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f).connect(q).connect(master);s.start(t,Math.random()*.5,.06)}
+function sched(){if(!started||(AC&&AC.state!=='running'))return;const now=clk();if(nextT<now-.5)nextT=now+.05;
+while(nextT<now+.12){if(stp===0)refreshSeq();const k=seq[stp];if(k){if(!mute[k.id])voice(k.id,nextT,stp&3,stp>>2);evq.push({t:nextT,s:stp,j:k.j})}nextT+=STEP;stp=(stp+1)&15}}
+setInterval(sched,25);
+
+/* ---------- renderer ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false,powerPreference:'high-performance'});
+const PRMAX=LOW?1:Math.min(devicePixelRatio,1.5);let PR=PRMAX;R.setPixelRatio(PR);R.setSize(innerWidth,innerHeight,false);
+R.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());R.domElement.addEventListener('webglcontextrestored',()=>location.reload());
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030304);const cam=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);let camZ=11.5;
+const root=new THREE.Group();scene.add(root);
+
+/* ---------- cube data: 56 cubies, 96 stickers; every sticker is a colour = an instrument ---------- */
+const FACES=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(f=>new V(...f)),zv=new V(0,0,1),cub=[],stk=[];
+for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<4;z++){if(x>0&&x<3&&y>0&&y<3&&z>0&&z<3)continue;cub.push({p:new V(x-1.5,y-1.5,z-1.5),q:new Q()});const ci=cub.length-1;
+FACES.forEach((n,fi)=>{if((n.x==1&&x==3)||(n.x==-1&&x==0)||(n.y==1&&y==3)||(n.y==-1&&y==0)||(n.z==1&&z==3)||(n.z==-1&&z==0))stk.push({c:ci,n,ps:n.clone().multiplyScalar(.485),qs:new Q().setFromUnitVectors(zv,n),id:[0,1,2,3,0,1][fi]})})}
+const cubP=cub.map(()=>new V()),cubQ=cub.map(()=>new Q());
+const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.96,.96,.96),new THREE.MeshBasicMaterial({color:0x07080e}),cub.length);body.frustumCulled=false;root.add(body);
+const sg=new THREE.PlaneGeometry(.88,.88),colA=new Float32Array(stk.length*3),lit=new Float32Array(stk.length);stk.forEach((s,j)=>colA.set(COL[s.id],j*3));
+sg.setAttribute('aCol',new THREE.InstancedBufferAttribute(colA,3));const litAttr=new THREE.InstancedBufferAttribute(lit,1);litAttr.setUsage(THREE.DynamicDrawUsage);sg.setAttribute('aLit',litAttr);
+const stick=new THREE.InstancedMesh(sg,new THREE.ShaderMaterial({vertexShader:'attribute vec3 aCol;attribute float aLit;varying vec2 vUv;varying vec3 vC;varying float vL;void main(){vUv=uv;vC=aCol;vL=aLit;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+fragmentShader:`varying vec2 vUv;varying vec3 vC;varying float vL;
+void main(){vec2 p=vUv-.5;float sd=length(max(abs(p)-vec2(.33),0.))-.12;if(sd>0.)discard;float rim=smoothstep(-.075,-.03,sd);float ctr=pow(max(1.-length(p)*1.5,0.),1.6);
+vec3 fill=vC*(.1+.5*ctr)*(.4+vL*2.4);vec3 edge=mix(vC,vec3(1.),.55)*rim*(.55+vL*2.6);gl_FragColor=vec4(fill+edge,1.);}`}),stk.length);stick.frustumCulled=false;root.add(stick);
+const proxy=new THREE.Mesh(new THREE.BoxGeometry(4,4,4),new THREE.MeshBasicMaterial());proxy.visible=false;root.add(proxy);
+
+const rl=v=>Math.round(v+1.5)-1.5,qT=new Q(),mm=new THREE.Matrix4(),one=new V(1,1,1),tp=new V(),tq=new Q();let tw=null;const twq=[];
+function writeMats(){let a=0;if(tw){a=sm(tw.t);qT.setFromAxisAngle(tw.ax,a*Math.PI/2)}
+cub.forEach((c,i)=>{if(tw&&Math.abs(c.p.getComponent(tw.k)-tw.val)<.1){cubP[i].copy(c.p).applyQuaternion(qT);cubQ[i].copy(qT).multiply(c.q)}else{cubP[i].copy(c.p);cubQ[i].copy(c.q)}mm.compose(cubP[i],cubQ[i],one);body.setMatrixAt(i,mm)});
+stk.forEach((s,j)=>{tp.copy(s.ps).applyQuaternion(cubQ[s.c]).add(cubP[s.c]);tq.copy(cubQ[s.c]).multiply(s.qs);mm.compose(tp,tq,one);stick.setMatrixAt(j,mm)});
+body.instanceMatrix.needsUpdate=true;stick.instanceMatrix.needsUpdate=true}
+function commit(t){qT.setFromAxisAngle(t.ax,Math.PI/2);cub.forEach(c=>{if(Math.abs(c.p.getComponent(t.k)-t.val)<.1){c.p.applyQuaternion(qT);c.p.set(rl(c.p.x),rl(c.p.y),rl(c.p.z));c.q.premultiply(qT).normalize()}})}
+function randTwist(){const k=Math.floor(Math.random()*3),ax=new V();ax.setComponent(k,Math.random()<.5?1:-1);return{ax,k,val:Math.floor(Math.random()*4)-1.5,t:0}}
+for(let i=0;i<14;i++)commit(randTwist());writeMats();
+
+/* the front face (toward the camera) is the score: 16 tiles read left to right, top to bottom */
+function refreshSeq(){if(tw)return;root.updateMatrixWorld();let A=FACES[4],bz=-9;FACES.forEach(f=>{const z=f.clone().applyQuaternion(root.quaternion).z;if(z>bz){bz=z;A=f}});
+const cand=[];stk.forEach((s,j)=>{if(s.n.clone().applyQuaternion(cubQ[s.c]).dot(A)>.9){const w=s.ps.clone().applyQuaternion(cubQ[s.c]).add(cubP[s.c]).applyQuaternion(root.quaternion);cand.push({j,id:s.id,x:w.x,y:w.y})}});
+cand.sort((a,b)=>b.y-a.y);let out=[];for(let r=0;r<4;r++)out=out.concat(cand.slice(r*4,r*4+4).sort((a,b)=>a.x-b.x));seq=out;
+const cnt=[0,0,0,0];out.forEach(k=>cnt[k.id]++);document.querySelectorAll('#legend b').forEach((b,i)=>b.textContent=cnt[i])}
+const net=$('#net'),NP=[[2,1],[0,1],[1,0],[1,2],[1,1],[3,1]],NU=[[2,1],[2,1],[0,2],[0,2],[0,1],[0,1]];
+function drawNet(){const g=net.getContext('2d');g.clearRect(0,0,84,63);stk.forEach(s=>{const n=s.n.clone().applyQuaternion(cubQ[s.c]);let fi=0,b=-2;FACES.forEach((f,i)=>{const d=f.dot(n);if(d>b){b=d;fi=i}});
+const p=s.ps.clone().applyQuaternion(cubQ[s.c]).add(cubP[s.c]),[u,v]=NU[fi],cx=Math.round(p.getComponent(u)+1.5),cy=3-Math.round(p.getComponent(v)+1.5);g.fillStyle=HEX[s.id];g.fillRect(NP[fi][0]*21+cx*5,NP[fi][1]*21+cy*5,4,4)})}
+
+/* ---------- post ---------- */
+const LENS={uniforms:{tDiffuse:{value:null},t:{value:0},v:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:`uniform sampler2D tDiffuse;uniform float t,v;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 d=vUv-.5;float r=length(d);vec2 dir=d*v*.14;vec3 c=vec3(0.);
+for(int i=0;i<6;i++){float k=float(i)/6.*(.4+r*2.);c+=vec3(texture2D(tDiffuse,vUv-dir*k*1.05).r,texture2D(tDiffuse,vUv-dir*k).g,texture2D(tDiffuse,vUv-dir*k*.95).b);}
+c/=6.;c*=1.-smoothstep(.35,.95,r)*.6;c+=(h(vUv*vec2(1731.,911.)+t)-.5)*.07;gl_FragColor=vec4(c,1.);}`};
+let comp,bloom,lens;
+try{comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),1.2,.75,.08);comp.addPass(bloom);lens=new THREE.ShaderPass(LENS);lens.renderToScreen=true;comp.addPass(lens)}catch(e){comp=null}
+
+/* ---------- type ---------- */
+let nch=0;function split(el,txt){el.setAttribute('aria-label',txt);nch=0;el.innerHTML=[...txt].map(c=>c==' '?' ':`<span class="ch" aria-hidden="true" style="--i:${nch++}">${c}</span>`).join('')}
+split($('#hd'),$('#hd').dataset.t);split($('#gt'),'TESSERA');$('#gate').classList.add('on');
+let qi=-1;function nextQuote(){qi=(qi+1)%QUOTES.length;const q=$('#q');q.classList.remove('on');split($('#zh'),QUOTES[qi][0]);split($('#en'),QUOTES[qi][1]);setTimeout(()=>q.classList.add('on'),40)}
+const lg=$('#legend'),mb=[];NAMES.forEach((n,i)=>{const b=document.createElement('button');b.style.setProperty('--c',HEX[i]);b.setAttribute('aria-pressed','true');b.innerHTML=`<i></i>${n} <b>0</b>`;b.onclick=()=>{mute[i]=mute[i]?0:1;b.setAttribute('aria-pressed',!mute[i])};lg.appendChild(b)});
+
+/* ---------- gestures: swipe a tile to twist its row/column, drag the dark to turn, tap to play ---------- */
+const ray=new THREE.Raycaster(),cv=$('#c');let gest=null,oy=.5,ox=0,ov=0,idle=0;
+function hit(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},cam);const r=ray.intersectObject(proxy,false)[0];if(!r)return null;root.updateMatrixWorld();return{pl:root.worldToLocal(r.point.clone()),n:r.face.normal.clone()}}
+function scr(a){const p0=root.localToWorld(new V()).project(cam),p1=root.localToWorld(a.clone()).project(cam);return{x:(p1.x-p0.x)*innerWidth/2,y:-(p1.y-p0.y)*innerHeight/2}}
+function twistFrom(h,dx,dy){let best=null,bs=0;[new V(1,0,0),new V(0,1,0),new V(0,0,1)].forEach(a=>{if(Math.abs(a.dot(h.n))>.5)return;const s=scr(a),d=dx*s.x+dy*s.y;if(Math.abs(d)>Math.abs(bs)){bs=d;best=a.clone().multiplyScalar(Math.sign(d))}});
+if(!best)return;const t=new V().crossVectors(h.n,best),k=Math.abs(t.x)>.5?0:Math.abs(t.y)>.5?1:2;twq.push({ax:t,k,val:clamp(Math.floor(h.pl.getComponent(k)+2),0,3)-1.5,t:0})}
+function poke(h){let bj=-1,bd=9;stk.forEach((s,j)=>{if(s.n.clone().applyQuaternion(cubQ[s.c]).dot(h.n)<.9)return;const d=s.ps.clone().applyQuaternion(cubQ[s.c]).add(cubP[s.c]).distanceTo(h.pl);if(d<bd){bd=d;bj=j}});
+if(bj>=0){lit[bj]=1.4;if(AC&&!mute[stk[bj].id])voice(stk[bj].id,AC.currentTime+.01,bj&3,(bj>>2)&3);navigator.vibrate&&navigator.vibrate(8)}}
+cv.addEventListener('pointerdown',e=>{if(!started)return;cv.setPointerCapture(e.pointerId);idle=0;gest={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,h:hit(e.clientX,e.clientY),moved:false,done:false}});
+cv.addEventListener('pointermove',e=>{if(!gest)return;idle=0;const dx=e.clientX-gest.x,dy=e.clientY-gest.y,m=Math.hypot(dx,dy);
+if(gest.h){if(!gest.done&&m>16){gest.done=gest.moved=true;twistFrom(gest.h,dx,dy)}}else{if(m>6)gest.moved=true;oy+=(e.clientX-gest.lx)*.008;ox=clamp(ox+(e.clientY-gest.ly)*.008,-1.1,1.1);ov=Math.min(1,Math.hypot(e.clientX-gest.lx,e.clientY-gest.ly)/20);gest.lx=e.clientX;gest.ly=e.clientY}});
+const up=()=>{if(gest&&gest.h&&!gest.moved)poke(gest.h);gest=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>gest=null);
+
+/* ---------- loop ---------- */
+const wave=$('#wave'),wg=wave.getContext('2d'),fd=new Uint8Array(32);let last=performance.now(),fe=.033,fcT=-3,fc=0,vel=0,curStep=0,stT='',ripple=0;
+function frame(now){requestAnimationFrame(frame);if(now-last<31)return;const dt=Math.min(.07,(now-last)/1000||.033);last=now;const time=now/1000;
+fc++;fe+=(dt-fe)*.05;fcT+=dt;if(fcT>1.2){fcT=0;if(fe>.041&&PR>.6){PR=Math.max(.6,PR-.15);applySize()}else if(fe<.0345&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);applySize()}}
+idle+=dt;if(started&&idle>7&&!tw&&!twq.length){idle=3.5;twq.push(randTwist())}
+if(!tw&&twq.length){tw=twq.shift();tw.t=0;nextQuote();tick(.9,.6);navigator.vibrate&&navigator.vibrate(10)}
+let spd=0;if(tw){tw.t+=dt/.3;spd=.8;if(tw.t>=1){commit(tw);tw=null;writeMats();refreshSeq();drawNet()}}
+if(!gest)oy+=dt*.1;ov*=.9;root.rotation.set(-.28+ox+Math.sin(time*.3)*.04,oy,0,'YXZ');root.position.y=-.3;
+vel+=(Math.max(spd,ov)-vel)*Math.min(1,dt*6);if(tw||fc%4==0)writeMats();
+const c=clk();while(evq.length&&evq[0].t<=c){const e=evq.shift();lit[e.j]=1;curStep=e.s;ripple=1}
+for(let j=0;j<lit.length;j++)if(lit[j]>0)lit[j]=Math.max(0,lit[j]-dt*4.2);litAttr.needsUpdate=true;
+const s='STEP '+String(curStep+1).padStart(2,'0')+' / 16<br>108 BPM · FRONT';if(s!==stT){stT=s;$('#stp').innerHTML=s}
+const W=wave.clientWidth,H=26;if(wave.width!==W)wave.width=W;wave.height=H;wg.clearRect(0,0,W,H);if(an)an.getByteFrequencyData(fd);ripple*=.9;const nb=Math.floor(W/6);
+for(let i=0;i<nb;i++){const v=an?fd[(i*32/nb)|0]/255:ripple*.3*Math.abs(Math.sin(i*.7+time*3));wg.fillStyle=`rgba(242,241,238,${.25+v*.6})`;const h=2+v*(H-2);wg.fillRect(i*6,(H-h)/2,3,h)}
+if(lens){lens.uniforms.t.value=time%100;lens.uniforms.v.value=reduce?0:clamp(vel);bloom.strength=1.1+ripple*.35}
+cam.position.set(0,0,camZ);comp?comp.render():R.render(scene,cam)}
+
+let rw=innerWidth,rh=innerHeight;
+function applySize(){R.setPixelRatio(PR);R.setSize(rw,rh,false);if(comp){comp.setPixelRatio(PR);comp.setSize(rw,rh)}cam.aspect=rw/rh;camZ=Math.max(11.5,5.9/(.6887*cam.aspect));cam.updateProjectionMatrix()}
+addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150){rw=innerWidth;rh=innerHeight;applySize()}});
+addEventListener('orientationchange',()=>setTimeout(()=>{rw=innerWidth;rh=innerHeight;applySize()},300));
+function enter(snd){started=true;if(snd)startAudio();$('#gate').classList.add('out');$('#gate').classList.remove('on');$('#hd').classList.add('on');$('#hint').classList.add('on');nextQuote();idle=0}
+$('#bs').onclick=()=>enter(true);$('#bq').onclick=()=>enter(false);
+document.addEventListener('visibilitychange',()=>{fe=.033;fcT=-3;last=performance.now();if(AC)document.hidden?AC.suspend():AC.resume()});
+root.rotation.set(-.28,oy,0,'YXZ');applySize();refreshSeq();drawNet();$('#bs').disabled=$('#bq').disabled=false;$('#bs').focus();requestAnimationFrame(frame);
+</script></body></html>
