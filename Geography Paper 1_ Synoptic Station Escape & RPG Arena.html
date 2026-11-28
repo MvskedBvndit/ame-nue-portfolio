@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geography Paper 1: Synoptic Station Escape & RPG Arena</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            bg: '#090d16',
+                            card: 'rgba(15, 23, 42, 0.75)',
+                            border: 'rgba(56, 189, 248, 0.2)',
+                            cyan: '#06b6d4',
+                            neon: '#22d3ee',
+                            emerald: '#10b981',
+                            crimson: '#ef4444',
+                            gold: '#f59e0b',
+                            purple: '#a855f7'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'shake': 'shake 0.4s ease-in-out',
+                        'float': 'float 3s ease-in-out infinite'
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 15px rgba(6, 182, 212, 0.4)' },
+                            '50%': { boxShadow: '0 0 25px rgba(6, 182, 212, 0.8)' }
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '20%, 60%': { transform: 'translateX(-8px)' },
+                            '40%, 80%': { transform: 'translateX(8px)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for RPG Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050811;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.8) 0px, transparent 100%);
+            background-attachment: fixed;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-button {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-button:hover:not(:disabled) {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: rgba(34, 211, 238, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.3);
+        }
+
+        .glass-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.6);
+        }
+
+        /* Scanline Overlay for Cyberpunk Vibe */
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 40;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 flex flex-col min-h-screen relative overflow-x-hidden">
+    
+    <!-- Scanline effect overlay -->
+    <div class="scanlines fixed inset-0 pointer-events-none opacity-30"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="max-w-6xl mx-auto w-full flex-grow flex flex-col gap-4 relative z-10">
+
+        <!-- HEADER / RPG STATUS DASHBOARD -->
+        <header class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 border-cyan-500/30">
+            <!-- Player Info & Rank -->
+            <div class="flex items-center gap-4 w-full md:w-auto">
+                <div class="relative">
+                    <div id="avatar-box" class="w-14 h-14 rounded-xl bg-gradient-to-tr from-cyan-600 to-purple-600 flex items-center justify-center text-2xl font-bold shadow-lg shadow-cyan-500/20 border border-cyan-300/40">
+                        <i class="fa-solid fa-compass-drafting text-white" id="avatar-icon"></i>
+                    </div>
+                    <span id="streak-badge" class="absolute -top-2 -right-2 bg-amber-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full shadow border border-amber-300 flex items-center gap-1">
+                        <i class="fa-solid fa-fire"></i> <span id="streak-count">0</span>
+                    </span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold tracking-wide text-white" id="player-name">Candidate Explorer</h1>
+                        <span id="rank-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-cyan-950 text-cyan-300 border border-cyan-700/50">
+                            Junior Cartographer
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1 flex items-center gap-2">
+                        <span>CAPS Paper 1 Revision</span> • 
+                        <span id="sound-status" class="cursor-pointer text-cyan-400 hover:underline" onclick="toggleAudio()">
+                            <i class="fa-solid fa-volume-high" id="sound-icon"></i> Audio FX: ON
+                        </span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- RPG Metrics (HP, XP, Multiplier) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full md:w-auto text-xs font-mono">
+                <!-- HP Gauge -->
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                    <div class="flex justify-between items-center text-slate-400 mb-1">
+                        <span class="flex items-center gap-1 text-red-400 font-sans font-semibold"><i class="fa-solid fa-heart"></i> HP</span>
+                        <span id="hp-text" class="text-white font-bold">100/100</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
+                        <div id="hp-bar" class="bg-gradient-to-r from-red-600 to-rose-400 h-full transition-all duration-500 rounded-full" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- XP Gauge -->
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                    <div class="flex justify-between items-center text-slate-400 mb-1">
+                        <span class="flex items-center gap-1 text-cyan-400 font-sans font-semibold"><i class="fa-solid fa-bolt"></i> XP</span>
+                        <span id="xp-text" class="text-white font-bold">0/1000</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
+                        <div id="xp-bar" class="bg-gradient-to-r from-cyan-500 to-blue-500 h-full transition-all duration-500 rounded-full" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Combo Multiplier / Status -->
+                <div class="col-span-2 sm:col-span-1 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 flex flex-col justify-center items-center">
+                    <span class="text-slate-400 text-[10px] uppercase font-sans tracking-wider">Combo Multiplier</span>
+                    <span id="multiplier-text" class="text-lg font-black text-amber-400 tracking-wider">1.0x</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- NAVIGATION / MODE SELECTOR -->
+        <nav class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <button onclick="switchMode('mode1')" id="nav-mode1" class="glass-button p-3 rounded-xl text-left flex items-center gap-3 border-cyan-500/40 text-cyan-300 font-semibold text-sm">
+                <div class="w-8 h-8 rounded-lg bg-cyan-950 flex items-center justify-center text-cyan-400 shrink-0">
+                    <i class="fa-solid fa-door-open"></i>
+                </div>
+                <div>
+                    <div class="leading-tight">Mode 1: Escape Room</div>
+                    <div class="text-[10px] text-slate-400 font-normal">Story Synoptic Quests</div>
+                </div>
+            </button>
+
+            <button onclick="switchMode('mode2')" id="nav-mode2" class="glass-button p-3 rounded-xl text-left flex items-center gap-3 text-slate-400 hover:text-white font-semibold text-sm">
+                <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-amber-400 shrink-0">
+                    <i class="fa-solid fa-stopwatch"></i>
+                </div>
+                <div>
+                    <div class="leading-tight">Mode 2: Boss Rush</div>
+                    <div class="text-[10px] text-slate-400 font-normal">Speedrun Mechanisms</div>
+                </div>
+            </button>
+
+            <button onclick="switchMode('mode3')" id="nav-mode3" class="glass-button p-3 rounded-xl text-left flex items-center gap-3 text-slate-400 hover:text-white font-semibold text-sm">
+                <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-purple-400 shrink-0">
+                    <i class="fa-solid fa-file-signature"></i>
+                </div>
+                <div>
+                    <div class="leading-tight">Mode 3: Chief Examiner</div>
+                    <div class="text-[10px] text-slate-400 font-normal">Spot & Fix Mistakes</div>
+                </div>
+            </button>
+
+            <button onclick="openCheatSheet()" id="nav-cheatsheet" class="glass-button p-3 rounded-xl text-left flex items-center gap-3 text-slate-400 hover:text-emerald-300 font-semibold text-sm">
+                <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i class="fa-solid fa-book-bookmark"></i>
+                </div>
+                <div>
+                    <div class="leading-tight">Paper 1 Matrix</div>
+                    <div class="text-[10px] text-slate-400 font-normal">CAPS Exam Cheat-Sheet</div>
+                </div>
+            </button>
+        </nav>
+
+        <!-- DYNAMIC CONTENT VIEW AREA -->
+        <main id="game-arena" class="glass-panel rounded-2xl p-4 sm:p-6 flex-grow flex flex-col relative overflow-hidden">
+            <!-- Dynamic content injected by JavaScript -->
+        </main>
+
+        <!-- FOOTER / EXAM TIPS BANNER -->
+        <footer class="text-center py-2 text-xs text-slate-500 flex justify-between items-center px-2">
+            <span>CAPS Grade 12 Geography • Paper 1 (Climate, Weather & Geomorphology)</span>
+            <span class="hidden sm:inline">Press buttons or key numbers 1-4 for quick answers</span>
+        </footer>
+
+    </div>
+
+    <!-- CHEAT SHEET / SYNOPSIS MODAL -->
+    <div id="cheat-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel max-w-4xl w-full max-h-[85vh] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden border-cyan-500/50">
+            <div class="flex justify-between items-center border-b border-slate-700/60 pb-3">
+                <h2 class="text-lg font-bold text-cyan-300 flex items-center gap-2">
+                    <i class="fa-solid fa-brain text-amber-400"></i> CAPS Paper 1 Key Rule Summary & Diagrams
+                </h2>
+                <button onclick="closeCheatSheet()" class="text-slate-400 hover:text-white text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="overflow-y-auto pr-2 space-y-6 text-sm">
+                <!-- Section 1: Mid-Latitude & Tropical Cyclones -->
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                    <h3 class="text-cyan-400 font-bold mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-showers-heavy"></i> Mid-Latitude vs. Tropical Cyclones
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300">
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-amber-300 block mb-1">Mid-Latitude Cyclones (30°-60° S)</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>Move West to East (driven by Westerlies).</li>
+                                <li>Cold front brings sudden temp drop, wind shift (NW to SW/Veering/Backing), cumulonimbus clouds, and heavy rain.</li>
+                                <li>Occurs year-round, hits SW Cape predominantly in winter.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-amber-300 block mb-1">Tropical Cyclones (5°-30° S)</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>Move East to West over warm oceans (&gt;26.5°C).</li>
+                                <li>Fueled by latent heat release from condensation.</li>
+                                <li>Central <strong>Eye</strong> = calm, subsiding air, clear skies. Eye wall = most destructive winds/cumulonimbus.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Subtropical Anticyclones & Valley Microclimates -->
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                    <h3 class="text-emerald-400 font-bold mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-temperature-arrow-down"></i> Subtropical Highs & Valley Microclimates
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300">
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-emerald-300 block mb-1">Kalahari High & Winter Inversion</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>In winter, Kalahari High sits over interior plateau.</li>
+                                <li>Subsiding air creates an inversion layer below escarpment height, blocking moist maritime air from entering interior (clear dry winter).</li>
+                                <li>Berg winds warm adiabatically at 1°C per 100m descending off plateau.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-emerald-300 block mb-1">Valley Climates (Katabatic / Anabatic)</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li><strong>Katabatic (Night):</strong> Cold air drains down valley slopes, pooling at bottom $\rightarrow$ Thermal belt forms higher up slope; frost in valley floor.</li>
+                                <li><strong>Anabatic (Day):</strong> Slopes heated by sun $\rightarrow$ warm air rises up slopes.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Fluvial Geomorphology & River Capture -->
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                    <h3 class="text-purple-400 font-bold mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-water"></i> Fluvial Profiles, River Capture & Patterns
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-300">
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-purple-300 block mb-1">River Capture Terminology</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li><strong>Captor Stream:</strong> Energetic stream with steeper gradient doing headward erosion.</li>
+                                <li><strong>Captured Stream:</strong> Less energetic stream whose waters are diverted.</li>
+                                <li><strong>Elbow of Capture:</strong> Sharp change of direction where capture occurred.</li>
+                                <li><strong>Wind Gap:</strong> Dry valley below capture point containing river gravel.</li>
+                                <li><strong>Misfit Stream:</strong> Stream that has lost its headwaters and is too small for its valley.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                            <span class="font-bold text-purple-300 block mb-1">Drainage Patterns</span>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li><strong>Dendritic:</strong> Tree-like branches on uniform horizontal rock.</li>
+                                <li><strong>Trellis:</strong> Main river parallel, tributaries at 90° (folded sedimentary layers).</li>
+                                <li><strong>Radial:</strong> Flowing outwards from a central high peak/dome.</li>
+                                <li><strong>Centripetal:</strong> Flowing inwards towards a central depression/basin.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-700/60 pt-3 flex justify-end">
+                <button onclick="closeCheatSheet()" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">
+                    Return to Mission
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SOUND SYNTHESIZER & GAME LOGIC -->
+    <script>
+        // --- WEB AUDIO API SOUND SYNTHESIS ---
+        let audioCtx = null;
+        let audioEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'levelup') {
+                    const notes = [440, 554.37, 659.25, 880];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.2);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.2);
+                    });
+                }
+            } catch (e) {
+                console.log('Audio playback prevented or unsupported');
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const statusEl = document.getElementById('sound-status');
+            const iconEl = document.getElementById('sound-icon');
+            if (audioEnabled) {
+                statusEl.innerHTML = '<i class="fa-solid fa-volume-high" id="sound-icon"></i> Audio FX: ON';
+                statusEl.className = 'cursor-pointer text-cyan-400 hover:underline';
+            } else {
+                statusEl.innerHTML = '<i class="fa-solid fa-volume-xmark" id="sound-icon"></i> Audio FX: OFF';
+                statusEl.className = 'cursor-pointer text-slate-500 hover:underline';
+            }
+        }
+
+        // --- GAME STATE ---
+        const gameState = {
+            hp: 100,
+            xp: 0,
+            rankIndex: 0,
+            streak: 0,
+            multiplier: 1.0,
+            currentMode: 'mode1',
+            mode1Stage: 0,
+            mode2Index: 0,
+            mode2Timer: null,
+            mode2TimeLeft: 15,
+            mode2Score: 0,
+            mode3Index: 0
+        };
+
+        const ranks = [
+            { name: 'Junior Cartographer', minXp: 0, icon: 'fa-compass-drafting', color: 'from-cyan-600 to-purple-600' },
+            { name: 'Synoptic Analyst', minXp: 250, icon: 'fa-cloud-bolt', color: 'from-blue-600 to-teal-500' },
+            { name: 'Fluvial Master', minXp: 600, icon: 'fa-water', color: 'from-emerald-600 to-cyan-500' },
+            { name: 'Chief Examiner', minXp: 1000, icon: 'fa-award', color: 'from-amber-500 to-rose-600' }
+        ];
+
+        // --- QUESTION & SCENARIO DATABASE ---
+
+        // Mode 1: Escape Room Scenarios (Story-driven multi-stage quests)
+        const mode1Data = [
+            {
+                title: "Level 1: SW Cape Synoptic Radar Emergency",
+                station: "Cape Point Weather Hub",
+                synopticContext: "A deep pressure depression (992 hPa) with distinct cold and warm fronts is approaching the Western Cape from the South-Atlantic. The station pressure is dropping rapidly, and cold south-westerly winds are picking up.",
+                question: "As the cold front moves over the SW Cape, which sequence of weather conditions must you prepare the station for?",
+                options: [
+                    { text: "Rising temperatures, light northerly winds, clear blue skies, and high pressure.", correct: false },
+                    { text: "Sharp temperature drop, severe wind shift (NW to SW), cumulonimbus clouds, and heavy rain showers.", correct: true },
+                    { text: "Continuous stratocumulus drizzle, steady warm easterly winds, and high dew point.", correct: false },
+                    { text: "Severe inversion layer trapping fog with hot dry Berg winds.", correct: false }
+                ],
+                explanation: "Correct! Cold fronts bring dense cold air that forces warm moist air upward rapidly, forming vertical Cumulonimbus clouds, rapid pressure rises after the front passes, a sharp temperature decrease, and a wind direction shift (veering/backing).",
+                boss: "Mid-Latitude Cyclone Frontal Dynamics"
+            },
+            {
+                title: "Level 2: Limpopo Valley Winter Inversion Trap",
+                station: "Soutpansberg Subtropical Observatory",
+                synopticContext: "It is July (Winter). The Kalahari High-Pressure Cell is strongly established over the interior plateau. The subsiding air has pushed the inversion layer well below the height of the escarpment.",
+                question: "Why is the interior experiencing dry, clear winter weather with severe night frosts in low valleys?",
+                options: [
+                    { text: "The inversion layer sits below the plateau, preventing warm moist Indian Ocean air from entering the interior.", correct: true },
+                    { text: "Coastal lows draw in warm maritime air creating continuous convection thunderstorms.", correct: false },
+                    { text: "Anabatic winds push cold air to the top of the mountains during the night.", correct: false },
+                    { text: "Tropical cyclones in the Mozambique Channel absorb all atmospheric moisture.", correct: false }
+                ],
+                explanation: "Spot on! In winter, strong subsidence under the Kalahari High pushes the inversion layer below the escarpment level. This blocks moist air from entering the highveld, resulting in stable, clear, and dry winter conditions.",
+                boss: "Subtropical High Inversion Barrier"
+            },
+            {
+                title: "Level 3: Mozambique Channel Tropical Cyclone Alert",
+                station: "KZN North Coast Station",
+                synopticContext: "A severe Category 3 Tropical Cyclone named 'Eloise' has developed over ocean waters (&gt;27°C) in the Mozambique Channel and is moving westwards toward the South African coastline.",
+                question: "What is happening at the central 'Eye' of this tropical cyclone, and what supplies its primary energy?",
+                options: [
+                    { text: "The Eye has extreme violent winds powered by friction against the ocean surface.", correct: false },
+                    { text: "The Eye has light winds and subsiding air; energy is generated by latent heat released during condensation.", correct: true },
+                    { text: "The Eye has dense cumulonimbus clouds; energy comes from adiabatic cooling of dry air.", correct: false },
+                    { text: "The Eye experiences intense sea-level high pressure created by trade wind convergence.", correct: false }
+                ],
+                explanation: "Excellent! The eye of a tropical cyclone features light winds, calm weather, and descending/subsiding air. The immense energy of the cyclone is derived from latent heat released when warm ocean water vapor condenses into clouds.",
+                boss: "Tropical Cyclone Eye & Energy Core"
+            },
+            {
+                title: "Level 4: Drakensberg Drainage Capture Crisis",
+                station: "Escarpment Fluvial Research Facility",
+                synopticContext: "Field geomorphologists are inspecting two adjacent river systems on opposite sides of a watershed. River A has a steeper gradient and is cutting backward into the watershed.",
+                question: "Which sequence correctly identifies the features resulting from River A capturing the headwaters of River B?",
+                options: [
+                    { text: "River A becomes the Misfit Stream; River B becomes the Captor Stream with a Knickpoint.", correct: false },
+                    { text: "River A becomes the Captor Stream; a sharp Elbow of Capture forms; the valley below becomes a dry Wind Gap with a Misfit Stream downstream.", correct: true },
+                    { text: "Both rivers merge into a Trellis drainage pattern with an Oxbow lake at the watershed.", correct: false },
+                    { text: "River B undergoes rejuvenation forming braided channels and continuous delta deposit.", correct: false }
+                ],
+                explanation: "Perfect! River A (Captor Stream) erodes headward across the watershed, intercepting River B. This forms an Elbow of Capture at the bend, a dry Wind Gap (containing river gravels), and leaves River B downstream as a Misfit Stream.",
+                boss: "Stream Piracy & Watershed Erosion"
+            }
+        ];
+
+        // Mode 2: Rapid-Fire Boss Rush Questions
+        const mode2Data = [
+            {
+                q: "What wind system forms when solar heating causes warm air to rise UP valley slopes during the day?",
+                a: ["Anabatic wind", "Katabatic wind", "Berg wind", "Southerly Buster"],
+                correct: 0,
+                mechanism: "Anabatic winds are daytime upslope winds driven by sun heating mountain slopes."
+            },
+            {
+                q: "Which drainage pattern resembles tree branches and forms on rocks of uniform resistance?",
+                a: ["Radial", "Trellis", "Dendritic", "Centripetal"],
+                correct: 2,
+                mechanism: "Dendritic patterns branch like tree roots over horizontal, uniformly resistant strata."
+            },
+            {
+                q: "What causes Berg Winds along South Africa's southern and eastern coasts to become exceptionally hot and dry?",
+                a: ["Condensation along the coast", "Adiabatic heating as air descends the interior plateau", "Evaporation from cold sea currents", "Frictional drag from urban buildings"],
+                correct: 1,
+                mechanism: "As air sinks down the escarpment plateau, it compresses and warms adiabatically at 1°C per 100m."
+            },
+            {
+                q: "What fluvial feature is left behind when a meandering river cuts through a narrow neck during a flood?",
+                a: ["Braided channel", "Oxbow lake", "Delta", "Waterfall knickpoint"],
+                correct: 1,
+                mechanism: "Cut-offs during flood conditions abandon meander loops, sealing them off into oxbow lakes."
+            },
+            {
+                q: "Which cloud type is directly responsible for heavy rain and thunderstorms in a mid-latitude cyclone's cold front?",
+                a: ["Cirrus", "Cumulonimbus", "Stratus", "Altocumulus"],
+                correct: 1,
+                mechanism: "Rapid steep lifting of warm air along a cold front creates tall Cumulonimbus storm clouds."
+            },
+            {
+                q: "What is the zone called in a valley where warm air sits above a cold pool of air at night?",
+                a: ["Frost pocket", "Thermal belt", "Inversion roof", "Anabatic ridge"],
+                correct: 1,
+                mechanism: "Katabatic air drains to valley floors, pushing warmer air up to form a mild 'Thermal Belt'."
+            },
+            {
+                q: "What river condition occurs when land is uplifted or sea level drops, renewing vertical erosion energy?",
+                a: ["River Capture", "River Rejuvenation", "River Deposition", "River Lateral Meander"],
+                correct: 1,
+                mechanism: "Uplift or base-level drops give rivers energy to cut down sharply, forming terraced valleys and knickpoints."
+            }
+        ];
+
+        // Mode 3: Chief Examiner Mode (Spot & Fix Student Mistakes)
+        const mode3Data = [
+            {
+                studentAnswer: "Student Memorandum Response:\n'In winter, Berg winds blow from the ocean onto the land, bringing moist air that causes cold front heavy rain showers over the highveld interior.'",
+                flawDescription: "The student incorrectly described the origin, direction, and moisture properties of Berg winds.",
+                options: [
+                    { text: "Berg winds blow OFFSHORE from the interior plateau down to the coast, heating adiabatically and producing dry, hot conditions.", correct: true },
+                    { text: "Berg winds only occur in summer when tropical cyclones land on the KwaZulu-Natal coastline.", correct: false },
+                    { text: "Berg winds are cold polar air masses moving rapidly from the South Pole across Cape Town.", correct: false }
+                ],
+                correctionTip: "Berg winds are warm/hot dry OFFSHORE winds blowing from high pressure on the plateau to low pressure along the coast."
+            },
+            {
+                studentAnswer: "Student Memorandum Response:\n'A Trellis drainage pattern develops on uniform granite rocks with no cracks, where streams flow outwards from a mountain peak like spokes on a wheel.'",
+                flawDescription: "The student confused Radial and Trellis drainage patterns and rock structures.",
+                options: [
+                    { text: "Trellis patterns form in folded landscapes with parallel ridges/valleys; Radial patterns flow outwards from a central peak.", correct: true },
+                    { text: "Trellis patterns only form inside circular volcanic craters where rivers meet at a central point.", correct: false },
+                    { text: "Dendritic patterns flow in parallel lines, while Trellis patterns branch like trees.", correct: false }
+                ],
+                correctionTip: "Radial = Outward from central dome/peak. Trellis = Main rivers parallel with 90° tributaries in folded strata."
+            },
+            {
+                studentAnswer: "Student Memorandum Response:\n'After river capture occurs, the river that lost its water supply is called the Captor Stream, and it becomes much wider with higher discharge.'",
+                flawDescription: "The student swapped the roles of the Captor stream and Misfit stream.",
+                options: [
+                    { text: "The river that loses its water is the CAPTURED stream (or Misfit stream); the river that intercept water is the CAPTOR stream.", correct: true },
+                    { text: "The river that loses water becomes a rejuvenated braided stream with knickpoints.", correct: false },
+                    { text: "River capture only takes place inside oxbow lakes during coastal low surges.", correct: false }
+                ],
+                correctionTip: "Captor = Stream that steals water. Captured/Misfit = Stream that lost its headwaters."
+            }
+        ];
+
+        // --- RENDER FUNCTIONS ---
+
+        function updateMetricsUI() {
+            // HP Bar
+            const hpBar = document.getElementById('hp-bar');
+            const hpText = document.getElementById('hp-text');
+            hpBar.style.width = `${Math.max(0, gameState.hp)}%`;
+            hpText.textContent = `${gameState.hp}/100`;
+
+            // XP Bar & Rank calculation
+            let currentRankIndex = 0;
+            for (let i = ranks.length - 1; i >= 0; i--) {
+                if (gameState.xp >= ranks[i].minXp) {
+                    currentRankIndex = i;
+                    break;
+                }
+            }
+
+            if (currentRankIndex > gameState.rankIndex) {
+                gameState.rankIndex = currentRankIndex;
+                playSound('levelup');
+                showNotification(`LEVEL UP! You are now a ${ranks[currentRankIndex].name}!`, 'emerald');
+            }
+
+            const currentRank = ranks[gameState.rankIndex];
+            const rankBadge = document.getElementById('rank-badge');
+            rankBadge.textContent = currentRank.name;
+
+            const avatarBox = document.getElementById('avatar-box');
+            avatarBox.className = `w-14 h-14 rounded-xl bg-gradient-to-tr ${currentRank.color} flex items-center justify-center text-2xl font-bold shadow-lg border border-cyan-300/40`;
+            document.getElementById('avatar-icon').className = `fa-solid ${currentRank.icon} text-white`;
+
+            // XP Bar width calculation based on 1000 max XP
+            const xpBar = document.getElementById('xp-bar');
+            const xpText = document.getElementById('xp-text');
+            const xpPct = Math.min(100, Math.floor((gameState.xp / 1000) * 100));
+            xpBar.style.width = `${xpPct}%`;
+            xpText.textContent = `${gameState.xp}/1000`;
+
+            // Streak & Multiplier
+            document.getElementById('streak-count').textContent = gameState.streak;
+            document.getElementById('multiplier-text').textContent = `${gameState.multiplier.toFixed(1)}x`;
+        }
+
+        function switchMode(mode) {
+            gameState.currentMode = mode;
+
+            // Highlight nav buttons
+            ['mode1', 'mode2', 'mode3'].forEach(m => {
+                const btn = document.getElementById(`nav-${m}`);
+                if (m === mode) {
+                    btn.className = "glass-button p-3 rounded-xl text-left flex items-center gap-3 border-cyan-500/60 text-cyan-300 font-semibold text-sm bg-slate-800/80 shadow-lg shadow-cyan-950/50";
+                } else {
+                    btn.className = "glass-button p-3 rounded-xl text-left flex items-center gap-3 text-slate-400 hover:text-white font-semibold text-sm";
+                }
+            });
+
+            // Stop any running timers
+            if (gameState.mode2Timer) {
+                clearInterval(gameState.mode2Timer);
+            }
+
+            // Render selected view
+            if (mode === 'mode1') renderMode1();
+            if (mode === 'mode2') renderMode2Start();
+            if (mode === 'mode3') renderMode3();
+        }
+
+        // --- MODE 1: SYNOPTIC ESCAPE ROOM ---
+        function renderMode1() {
+            const arena = document.getElementById('game-arena');
+            if (gameState.mode1Stage >= mode1Data.length) {
+                // All Mode 1 stages cleared
+                arena.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center py-12 px-4 space-y-6 animate-float">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-4xl text-slate-950 shadow-xl shadow-emerald-500/30">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black text-white tracking-wide">Synoptic Station Escape Cleared!</h2>
+                            <p class="text-sm text-slate-300 max-w-md mt-2">You successfully analyzed synoptic weather maps, mid-latitude fronts, and river piracy mechanisms to save the meteorological network!</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <button onclick="gameState.mode1Stage=0; renderMode1();" class="px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm shadow-lg shadow-cyan-600/30">
+                                <i class="fa-solid fa-rotate-left mr-2"></i> Replay Escape Room
+                            </button>
+                            <button onclick="switchMode('mode2')" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/30">
+                                Enter Boss Rush <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const stage = mode1Data[gameState.mode1Stage];
+            arena.innerHTML = `
+                <div class="flex flex-col h-full justify-between gap-6">
+                    <!-- Stage Header -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-3">
+                        <div>
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-tower-observation mr-1"></i> ${stage.station}
+                            </span>
+                            <h2 class="text-lg font-bold text-white mt-0.5">${stage.title}</h2>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-rose-950/80 text-rose-300 border border-rose-800/60 text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-skull"></i> Boss: ${stage.boss}
+                        </span>
+                    </div>
+
+                    <!-- Synoptic Map Log/Context Box -->
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-cyan-500/30 space-y-2">
+                        <div class="flex items-center gap-2 text-xs font-mono text-amber-400">
+                            <i class="fa-solid fa-satellite-dish animate-pulse"></i> INCOMING METEOROLOGICAL TELEMETRY:
+                        </div>
+                        <p class="text-sm text-slate-300 font-mono leading-relaxed bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
+                            ${stage.synopticContext}
+                        </p>
+                    </div>
+
+                    <!-- Question Prompt -->
+                    <div class="space-y-4">
+                        <h3 class="text-base font-semibold text-white flex items-start gap-2">
+                            <span class="text-cyan-400 font-mono">Q${gameState.mode1Stage + 1}:</span>
+                            <span>${stage.question}</span>
+                        </h3>
+
+                        <!-- Answer Options -->
+                        <div class="grid grid-cols-1 gap-2.5">
+                            ${stage.options.map((opt, idx) => `
+                                <button onclick="checkMode1Answer(${idx})" class="glass-button p-3.5 rounded-xl text-left text-sm text-slate-200 hover:text-cyan-200 flex items-center gap-3 group">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center font-mono text-xs text-cyan-400 group-hover:border-cyan-400 font-bold shrink-0">
+                                        ${idx + 1}
+                                    </span>
+                                    <span class="leading-snug">${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Footer Progress -->
+                    <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+                        <span>Stage Progress: ${gameState.mode1Stage + 1} of ${mode1Data.length}</span>
+                        <span class="font-mono text-cyan-400">Reward: +100 XP / -20 HP Penalty on Failure</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkMode1Answer(selectedIndex) {
+            const stage = mode1Data[gameState.mode1Stage];
+            const isCorrect = stage.options[selectedIndex].correct;
+
+            if (isCorrect) {
+                playSound('correct');
+                gameState.streak++;
+                gameState.multiplier = Math.min(3.0, 1.0 + (gameState.streak * 0.2));
+                const xpGained = Math.round(100 * gameState.multiplier);
+                gameState.xp += xpGained;
+                updateMetricsUI();
+
+                showFeedbackModal(true, `+${xpGained} XP Gained!`, stage.explanation, () => {
+                    gameState.mode1Stage++;
+                    renderMode1();
+                });
+            } else {
+                playSound('wrong');
+                triggerShake();
+                gameState.streak = 0;
+                gameState.multiplier = 1.0;
+                gameState.hp = Math.max(0, gameState.hp - 20);
+                updateMetricsUI();
+
+                showFeedbackModal(false, `-20 HP Systems Damaged!`, stage.explanation, () => {
+                    if (gameState.hp <= 0) {
+                        handleGameOver();
+                    } else {
+                        renderMode1();
+                    }
+                });
+            }
+        }
+
+        // --- MODE 2: RAPID-FIRE BOSS RUSH ---
+        function renderMode2Start() {
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center h-full py-8 px-4 space-y-6">
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-3xl text-amber-400">
+                        <i class="fa-solid fa-stopwatch animate-pulse"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Rapid-Fire Boss Rush Mode</h2>
+                        <p class="text-sm text-slate-300 max-w-md mt-2">
+                            Answer geography mechanism questions against a 15-second timer. Quick consecutive correct answers stack your XP multiplier up to 3.0x!
+                        </p>
+                    </div>
+                    <button onclick="startMode2()" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-play mr-2"></i> Launch Speedrun
+                    </button>
+                </div>
+            `;
+        }
+
+        function startMode2() {
+            gameState.mode2Index = 0;
+            gameState.mode2Score = 0;
+            renderMode2Question();
+        }
+
+        function renderMode2Question() {
+            if (gameState.mode2Index >= mode2Data.length) {
+                renderMode2Results();
+                return;
+            }
+
+            gameState.mode2TimeLeft = 15;
+            const qData = mode2Data[gameState.mode2Index];
+            const arena = document.getElementById('game-arena');
+
+            arena.innerHTML = `
+                <div class="flex flex-col h-full justify-between gap-6">
+                    <!-- Top Timer & Counter -->
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                        <span class="text-xs font-mono text-amber-400 font-bold">
+                            RUSH QUESTION ${gameState.mode2Index + 1}/${mode2Data.length}
+                        </span>
+                        <div class="flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
+                            <i class="fa-regular fa-clock text-amber-400 text-xs"></i>
+                            <span id="rush-timer" class="font-mono text-sm font-bold text-white">15s</span>
+                        </div>
+                    </div>
+
+                    <!-- Question Text -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold text-white leading-snug">
+                            ${qData.q}
+                        </h3>
+
+                        <!-- Option Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${qData.a.map((ans, idx) => `
+                                <button onclick="checkMode2Answer(${idx})" class="glass-button p-4 rounded-xl text-left text-sm text-slate-200 hover:text-amber-300 font-medium flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-md bg-slate-800 text-amber-400 text-xs font-mono font-bold flex items-center justify-center border border-slate-700">
+                                        ${String.fromCharCode(65 + idx)}
+                                    </span>
+                                    <span>${ans}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Timer Bar -->
+                    <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                        <div id="rush-timer-bar" class="bg-amber-400 h-full transition-all duration-1000" style="width: 100%;"></div>
+                    </div>
+                </div>
+            `;
+
+            if (gameState.mode2Timer) clearInterval(gameState.mode2Timer);
+            gameState.mode2Timer = setInterval(() => {
+                gameState.mode2TimeLeft--;
+                const timerEl = document.getElementById('rush-timer');
+                const timerBar = document.getElementById('rush-timer-bar');
+
+                if (timerEl) timerEl.textContent = `${gameState.mode2TimeLeft}s`;
+                if (timerBar) timerBar.style.width = `${(gameState.mode2TimeLeft / 15) * 100}%`;
+
+                if (gameState.mode2TimeLeft <= 0) {
+                    clearInterval(gameState.mode2Timer);
+                    checkMode2Answer(-1); // Timeout
+                }
+            }, 1000);
+        }
+
+        function checkMode2Answer(chosenIdx) {
+            if (gameState.mode2Timer) clearInterval(gameState.mode2Timer);
+
+            const qData = mode2Data[gameState.mode2Index];
+            const isCorrect = chosenIdx === qData.correct;
+
+            if (isCorrect) {
+                playSound('correct');
+                gameState.streak++;
+                gameState.multiplier = Math.min(3.0, 1.0 + (gameState.streak * 0.2));
+                const xpGained = Math.round(50 * gameState.multiplier);
+                gameState.xp += xpGained;
+                gameState.mode2Score++;
+                updateMetricsUI();
+
+                showFeedbackModal(true, `+${xpGained} XP Quick Strike!`, qData.mechanism, () => {
+                    gameState.mode2Index++;
+                    renderMode2Question();
+                });
+            } else {
+                playSound('wrong');
+                triggerShake();
+                gameState.streak = 0;
+                gameState.multiplier = 1.0;
+                gameState.hp = Math.max(0, gameState.hp - 15);
+                updateMetricsUI();
+
+                const failTitle = chosenIdx === -1 ? "TIME EXPIRED! (-15 HP)" : "INCORRECT MECHANISM! (-15 HP)";
+                showFeedbackModal(false, failTitle, qData.mechanism, () => {
+                    if (gameState.hp <= 0) {
+                        handleGameOver();
+                    } else {
+                        gameState.mode2Index++;
+                        renderMode2Question();
+                    }
+                });
+            }
+        }
+
+        function renderMode2Results() {
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center h-full py-8 px-4 space-y-6">
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-3xl text-amber-400">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Boss Rush Completed!</h2>
+                        <p class="text-sm text-slate-300 mt-1">
+                            You scored <span class="text-amber-400 font-bold font-mono">${gameState.mode2Score}/${mode2Data.length}</span> correct mechanisms.
+                        </p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="startMode2()" class="px-6 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Try Again
+                        </button>
+                        <button onclick="switchMode('mode3')" class="px-6 py-2.5 rounded-xl bg-purple-600 text-white font-bold text-xs">
+                            Mode 3: Chief Examiner <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- MODE 3: CHIEF EXAMINER MODE ---
+        function renderMode3() {
+            const arena = document.getElementById('game-arena');
+            if (gameState.mode3Index >= mode3Data.length) {
+                arena.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center h-full py-8 px-4 space-y-6">
+                        <div class="w-16 h-16 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-3xl text-purple-400">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-white">Examiner Assessment Complete!</h2>
+                            <p class="text-sm text-slate-300 mt-1 max-w-md">
+                                Excellent diagnostic work! You've identified common South African NSC Paper 1 exam misconceptions and corrected them.
+                            </p>
+                        </div>
+                        <button onclick="gameState.mode3Index=0; renderMode3();" class="px-6 py-2.5 rounded-xl bg-purple-600 text-white font-bold text-xs">
+                            Re-evaluate Scripts
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const eData = mode3Data[gameState.mode3Index];
+
+            arena.innerHTML = `
+                <div class="flex flex-col h-full justify-between gap-5">
+                    <!-- Top Info -->
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                        <div>
+                            <span class="text-xs font-mono text-purple-400 font-bold uppercase">
+                                <i class="fa-solid fa-file-signature mr-1"></i> Candidate Script #${gameState.mode3Index + 1}
+                            </span>
+                            <h2 class="text-base font-bold text-white">Spot the Concept Flaw</h2>
+                        </div>
+                        <span class="text-xs font-mono bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-1 rounded-md">
+                            Chief Examiner Desk
+                        </span>
+                    </div>
+
+                    <!-- Flawed Student Response Box -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-rose-500/30 space-y-2">
+                        <div class="flex items-center gap-2 text-xs font-mono text-rose-400">
+                            <i class="fa-solid fa-circle-exclamation"></i> STUDENT EXAM ANSWER SUBMISSION:
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-200 font-mono leading-relaxed bg-slate-900/80 p-3 rounded-lg border border-slate-800 italic whitespace-pre-line">
+                            ${eData.studentAnswer}
+                        </p>
+                    </div>
+
+                    <!-- Instruction -->
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold text-slate-200">
+                            Which memo correction properly fixes this student's error?
+                        </h3>
+
+                        <div class="space-y-2">
+                            ${eData.options.map((opt, idx) => `
+                                <button onclick="checkMode3Answer(${idx})" class="glass-button p-3.5 rounded-xl text-left text-xs sm:text-sm text-slate-200 hover:text-purple-300 w-full flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-md bg-slate-800 text-purple-400 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                                        ${idx + 1}
+                                    </span>
+                                    <span>${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Examiner Tip Footer -->
+                    <div class="text-[11px] text-slate-400 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb text-amber-400"></i>
+                        <span>Examiner Tip: Always look out for inverted wind directions, swapped river capture terms, or wrong rock structures.</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkMode3Answer(chosenIdx) {
+            const eData = mode3Data[gameState.mode3Index];
+            const isCorrect = eData.options[chosenIdx].correct;
+
+            if (isCorrect) {
+                playSound('correct');
+                gameState.streak++;
+                gameState.multiplier = Math.min(3.0, 1.0 + (gameState.streak * 0.2));
+                const xpGained = Math.round(120 * gameState.multiplier);
+                gameState.xp += xpGained;
+                updateMetricsUI();
+
+                showFeedbackModal(true, `+${xpGained} XP Script Corrected!`, eData.correctionTip, () => {
+                    gameState.mode3Index++;
+                    renderMode3();
+                });
+            } else {
+                playSound('wrong');
+                triggerShake();
+                gameState.streak = 0;
+                gameState.multiplier = 1.0;
+                gameState.hp = Math.max(0, gameState.hp - 20);
+                updateMetricsUI();
+
+                showFeedbackModal(false, `-20 HP Examiner Penalized!`, eData.correctionTip, () => {
+                    if (gameState.hp <= 0) {
+                        handleGameOver();
+                    } else {
+                        renderMode3();
+                    }
+                });
+            }
+        }
+
+        // --- SHARED FEEDBACK & GAME OVER MODALS ---
+
+        function showFeedbackModal(isSuccess, title, explanation, onNext) {
+            const modal = document.createElement('div');
+            modal.className = "fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4";
+            
+            const badgeColor = isSuccess ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : "bg-rose-500/20 text-rose-400 border-rose-500/40";
+            const icon = isSuccess ? "fa-circle-check text-emerald-400" : "fa-triangle-exclamation text-rose-400";
+
+            modal.innerHTML = `
+                <div class="glass-panel max-w-md w-full rounded-2xl p-6 border-cyan-500/40 space-y-4 animate-float">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl ${badgeColor} border flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid ${icon}"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-white">${title}</h3>
+                            <span class="text-xs text-slate-400 font-mono">CAPS Paper 1 Diagnostic</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+                        ${explanation}
+                    </div>
+
+                    <button id="feedback-next-btn" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs tracking-wider uppercase transition-colors">
+                        Continue Mission <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            const btn = modal.querySelector('#feedback-next-btn');
+            btn.focus();
+            btn.onclick = () => {
+                document.body.removeChild(modal);
+                if (onNext) onNext();
+            };
+        }
+
+        function handleGameOver() {
+            playSound('wrong');
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = `
+                <div class="flex flex-col items-center justify-center text-center h-full py-10 px-4 space-y-6">
+                    <div class="w-20 h-20 rounded-full bg-rose-950/80 border border-rose-600 flex items-center justify-center text-4xl text-rose-500 animate-pulse">
+                        <i class="fa-solid fa-skull-crossbones"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-rose-400 tracking-wider">SYSTEM COLLAPSE - HP DELETED</h2>
+                        <p class="text-sm text-slate-300 max-w-md mt-2">
+                            Your meteorological station sustained critical damage from diagnostic errors. Review your paper 1 diagrams and try again!
+                        </p>
+                    </div>
+                    <button onclick="resetGame()" class="px-8 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-rose-600/30">
+                        <i class="fa-solid fa-rotate-left mr-2"></i> Reboot System & Restore HP
+                    </button>
+                </div>
+            `;
+        }
+
+        function resetGame() {
+            gameState.hp = 100;
+            gameState.streak = 0;
+            gameState.multiplier = 1.0;
+            gameState.mode1Stage = 0;
+            gameState.mode2Index = 0;
+            gameState.mode3Index = 0;
+            updateMetricsUI();
+            switchMode(gameState.currentMode);
+        }
+
+        function triggerShake() {
+            const arena = document.getElementById('game-arena');
+            arena.classList.add('animate-shake');
+            setTimeout(() => arena.classList.remove('animate-shake'), 400);
+        }
+
+        function showNotification(msg, color) {
+            const notif = document.createElement('div');
+            notif.className = `fixed top-20 right-4 bg-${color}-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xl border border-white/20 z-50 transition-all transform duration-300`;
+            notif.textContent = msg;
+            document.body.appendChild(notif);
+            setTimeout(() => {
+                notif.style.opacity = '0';
+                setTimeout(() => document.body.removeChild(notif), 300);
+            }, 2500);
+        }
+
+        function openCheatSheet() {
+            document.getElementById('cheat-modal').classList.remove('hidden');
+        }
+
+        function closeCheatSheet() {
+            document.getElementById('cheat-modal').classList.add('hidden');
+        }
+
+        // --- KEYBOARD SHORTCUTS ---
+        document.addEventListener('keydown', (e) => {
+            if (['1', '2', '3', '4'].includes(e.key)) {
+                const idx = parseInt(e.key) - 1;
+                const buttons = document.querySelectorAll('#game-arena button.glass-button');
+                if (buttons[idx]) {
+                    buttons[idx].click();
+                }
+            }
+        });
+
+        // --- INIT ON LOAD ---
+        window.onload = function() {
+            updateMetricsUI();
+            renderMode1();
+        };
+    </script>
+</body>
+</html>
