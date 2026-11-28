@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050404">
+<title>The Well — Luyanda Chili</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#050404;--bone:#f2ede4;--dim:rgba(242,237,228,.66);--prussian:#003153;--serif:"Bodoni Moda",Didot,Georgia,serif;--sans:Jost,system-ui,sans-serif;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--ink);overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--ink);color:var(--bone);font:300 16px/1.5 var(--sans);overflow-x:hidden}
+body.lock{overflow:hidden;height:100vh;height:100dvh}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#spacer{height:1100vh}
+.ch{display:inline-block;opacity:0;transform:translateY(.7em) rotate(5deg);transition:opacity .5s,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*32ms)}
+.on .ch{opacity:1;transform:none}
+.cap:not(.on) .ch{transition-delay:0s;transition-duration:.2s}
+#gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(5,4,4,.93);transition:opacity 1s,visibility 1s;padding:24px}
+#gate.out{opacity:0;visibility:hidden}
+#gate h1{font:500 clamp(56px,14vw,150px)/.95 var(--serif);letter-spacing:-.02em;margin:0 0 18px}
+#gate p{color:var(--dim);margin:0 0 36px;max-width:38ch}
+.btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+button{min-height:48px;font:400 15px var(--sans);letter-spacing:.06em;color:var(--bone);background:transparent;border:1px solid rgba(242,237,228,.55);padding:14px 26px;cursor:pointer;transition:background .2s,color .2s}
+button:hover:not(:disabled){background:var(--bone);color:var(--ink)}
+button:disabled{opacity:.35;cursor:wait}
+button:focus-visible{outline:2px solid var(--bone);outline-offset:4px}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;padding:20px max(24px,4vw);font:400 14px var(--sans);letter-spacing:.04em;pointer-events:none;z-index:5;text-shadow:0 0 12px #050404}
+#dep{color:var(--dim);font-variant-numeric:tabular-nums}
+.cap{position:fixed;left:max(24px,5vw);bottom:calc(11vh + env(safe-area-inset-bottom,0px));max-width:min(620px,88vw);pointer-events:none;z-index:4;text-shadow:0 2px 30px #050404,0 0 6px #050404}
+.cap h1,.cap h2{font:500 clamp(46px,9.5vw,128px)/.94 var(--serif);letter-spacing:-.025em;margin:0}
+.cap p{margin:1.1rem 0 0;color:var(--dim);font-size:clamp(15px,1.7vw,18px);max-width:34ch;opacity:0;transition:opacity .6s .5s}
+.cap.on p{opacity:1}
+#tip{position:fixed;z-index:6;pointer-events:none;font:400 13px var(--sans);background:rgba(5,4,4,.82);padding:7px 12px;border:1px solid rgba(242,237,228,.3);opacity:0;transition:opacity .2s;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.ch{transform:none;transition:opacity .3s}}
+</style></head><body class="lock">
+<canvas id="c" aria-label="Scroll-driven 3D well of nine studio sites"></canvas>
+<div id="spacer"></div>
+<div id="hud"><span>Luyanda Chili</span><span id="dep">Depth 0 m</span></div>
+<section class="cap" data-a="-1" data-b=".14"><h1 data-t="Nine sites,\none well."></h1><p>Scroll to fall. Click any screen to pull it off the wall.</p></section>
+<section class="cap" data-a=".2" data-b=".44"><h2 data-t="Narrower.\nQuicker."></h2><p>Every ring turns faster than the one above it, and your scroll sets the pace.</p></section>
+<section class="cap" data-a=".6" data-b=".89"><h2 id="zn"></h2><p id="zk"></p></section>
+<section class="cap" data-a=".95" data-b="2"><h2 data-t="Look up."></h2><p>Nine studio sites, designed and built by Luyanda Chili.</p></section>
+<div id="tip"></div>
+<div id="gate" role="dialog" aria-label="Enter">
+<h1 id="gt"></h1><p>Nine studio sites, hung in a well. Sound is synthesized live and follows your scroll.</p>
+<div class="btns"><button id="bs" disabled>Enter with sound</button><button id="bq" disabled>Enter quietly</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+const $=s=>document.querySelector(s),lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=x=>{x=clamp(x);return x*x*(3-2*x)};
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SITES=[
+{n:'Marrow',k:'Ceramics studio',h:'Hand-thrown\nclay, daily',bg:'#e3d6c3',fg:'#2a1d16',ac:'#b4572f'},
+{n:'Halcyon Tide',k:'Surf school',h:'Cold water,\nwarm light',bg:'#0f2a3a',fg:'#e8f1f2',ac:'#4fc3c8'},
+{n:'Oriel',k:'Architecture office',h:'Rooms that\nhold sun',bg:'#d3d8dc',fg:'#1b2229',ac:'#e0a030'},
+{n:'Kiln & Co',k:'Coffee roaster',h:'Roasted\nat dawn',bg:'#2b1a12',fg:'#f0dcc4',ac:'#d9833a'},
+{n:'Sable Press',k:'Independent publisher',h:'Books for\nslow readers',bg:'#f1efe9',fg:'#101010',ac:'#c4262e'},
+{n:'Vesper',k:'Perfume house',h:'Dusk, bottled',bg:'#241633',fg:'#f3e6ff',ac:'#c58cf0'},
+{n:'Tuli',k:'Textile collective',h:'Woven in\nCape Town',bg:'#1e4a3a',fg:'#fbeed0',ac:'#f0a53c'},
+{n:'Northgate Audio',k:'Recording studio',h:'Rooms that\nlisten back',bg:'#16181d',fg:'#dfe4ec',ac:'#5aa0ff'},
+{n:'Lumen Bureau',k:'Lighting design',h:'Light, set\nin place',bg:'#f0e3a8',fg:'#25200a',ac:'#e0572b'}];
+const UA=navigator.userAgent,ANDROID=/Android/i.test(UA),LOW=ANDROID&&((navigator.deviceMemory||4)<=4||(navigator.hardwareConcurrency||8)<=6),Q=LOW?.7:ANDROID?.85:1;
+const AW=320,AH=1800,WIN=.116,cv=document.createElement('canvas');cv.width=Math.round(AW*9*Q);cv.height=Math.round(AH*Q);const g=cv.getContext('2d');
+function drawSite(i){const S=SITES[i];g.save();g.setTransform(Q,0,0,Q,i*AW*Q,0);g.beginPath();g.rect(0,0,AW,AH);g.clip();
+g.fillStyle=S.bg;g.fillRect(0,0,AW,AH);g.fillStyle=S.fg;g.font='500 15px Jost';g.fillText(S.n,18,34);
+g.globalAlpha=.6;g.font='400 11px Jost';g.fillText('Work    About    Contact',172,33);g.globalAlpha=1;
+const fs=44+i%3*6;g.font=`700 ${fs}px "Bodoni Moda"`;S.h.split('\n').forEach((l,j)=>g.fillText(l,18,118+j*(fs+6)));
+const gr=g.createLinearGradient(0,250,AW,520);gr.addColorStop(0,S.ac);gr.addColorStop(1,S.fg);g.fillStyle=gr;
+if(i%3==0){g.beginPath();g.arc(AW/2,380,125,0,7);g.fill()}else if(i%3==1)g.fillRect(18,250,AW-36,260);else{g.beginPath();g.moveTo(18,510);g.lineTo(AW/2,250);g.lineTo(AW-18,510);g.fill()}
+const T=['Selected work','The process','Journal','Stockists','Say hello'];
+for(let k=0;k<5;k++){const y=600+k*236;g.fillStyle=S.fg;g.font='500 26px "Bodoni Moda"';g.fillText(T[k],18,y);
+g.globalAlpha=.5;for(let b=0;b<4;b++)g.fillRect(18,y+22+b*13,b==3?150:AW-36,5);g.globalAlpha=1;
+g.fillStyle=k%2?S.fg:S.ac;g.fillRect(18,y+90,134,100);g.fillStyle=k%2?S.ac:S.fg;g.globalAlpha=.55;g.fillRect(168,y+90,134,100);g.globalAlpha=1}
+g.fillStyle=S.fg;g.fillRect(0,AH-70,AW,70);g.fillStyle=S.bg;g.font='400 11px Jost';g.fillText(S.n+' © 2026',18,AH-30);g.restore()}
+
+/* ---------- audio ---------- */
+let AC,master,windG,windF,nb,wb,lastTk=0;
+function startAudio(){AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();master=AC.createGain();master.gain.value=0;master.connect(AC.destination);master.gain.linearRampToValueAtTime(.85,AC.currentTime+2.5);
+const n=AC.sampleRate*2;nb=AC.createBuffer(1,n,AC.sampleRate);wb=AC.createBuffer(1,n,AC.sampleRate);const a=nb.getChannelData(0),b=wb.getChannelData(0);let l=0;
+for(let i=0;i<n;i++){const w=Math.random()*2-1;b[i]=w;l=(l+.02*w)/1.02;a[i]=l*3.5}
+const loop=()=>{const s=AC.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s};
+const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;const rg=AC.createGain();rg.gain.value=.7;loop().connect(lp).connect(rg).connect(master);
+const o=AC.createOscillator();o.frequency.value=51;const og=AC.createGain();og.gain.value=.045;o.connect(og).connect(master);o.start();
+windF=AC.createBiquadFilter();windF.type='bandpass';windF.Q.value=.8;windF.frequency.value=400;windG=AC.createGain();windG.gain.value=0;loop().connect(windF).connect(windG).connect(master)}
+function tick(v=1,p=1){if(!AC||AC.state!=='running')return;const t=AC.currentTime;if(t-lastTk<(LOW?.06:.03))return;lastTk=t;const s=AC.createBufferSource();s.buffer=wb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=(1700+Math.random()*1500)*p;f.Q.value=3;const q=AC.createGain();q.gain.setValueAtTime(v,t);q.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f).connect(q).connect(master);s.start(t,Math.random(),.06)}
+
+/* ---------- scene ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:false,powerPreference:'high-performance'});
+const PRMAX=LOW?1:Math.min(devicePixelRatio,1.5);let PR=PRMAX;R.setPixelRatio(PR);R.setSize(innerWidth,innerHeight,false);
+R.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());R.domElement.addEventListener('webglcontextrestored',()=>location.reload());
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050404);scene.fog=new THREE.FogExp2(0x050404,.024);
+const cam=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,300);
+scene.add(new THREE.AmbientLight(0x2a3038,.7));
+const cl=new THREE.PointLight(0xf2ede4,.7,20);scene.add(cl);
+const wall=new THREE.Mesh(new THREE.CylinderGeometry(10.4,4.9,32,64,1,true),new THREE.MeshStandardMaterial({color:0x0d0c0b,roughness:.9,side:THREE.BackSide}));wall.position.y=-16;scene.add(wall);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(4.9,48),new THREE.MeshStandardMaterial({color:0x08090b,roughness:.4,metalness:.4}));floor.rotation.x=-Math.PI/2;floor.position.y=-31.6;scene.add(floor);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(10.1,.09,8,160),new THREE.MeshBasicMaterial({color:new THREE.Color(1,.97,.9),fog:false}));rim.rotation.x=Math.PI/2;scene.add(rim);
+const halo=new THREE.Mesh(new THREE.TorusGeometry(10.1,.7,8,160),new THREE.MeshBasicMaterial({color:0xf2ede4,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.rotation.x=Math.PI/2;scene.add(halo);
+
+const VS='varying vec2 vUv;varying float vD;void main(){vUv=uv;vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}';
+const FS_SCREEN=`uniform sampler2D tex;uniform float col,off,win,glow;varying vec2 vUv;varying float vD;
+void main(){vec2 u=vec2((col+vUv.x)/9.,1.-off-(1.-vUv.y)*win);vec3 c=texture2D(tex,u).rgb;
+float e=min(min(vUv.x,1.-vUv.x)*1.6,min(vUv.y,1.-vUv.y));float bez=smoothstep(.0,.025,e);
+c*=.62+glow*.7;c=mix(vec3(.9,.86,.78)*glow*.5,c,bez);
+c*=exp(-pow(vD*.02,2.));gl_FragColor=vec4(c,1.);}`;
+const FS_ZOE=`uniform sampler2D tex;uniform float col,off,win,open;varying vec2 vUv;varying float vD;
+void main(){float N=30.;float id=floor(vUv.x*N),f=fract(vUv.x*N);float o=clamp(open*1.7-id/N*.7,0.,1.);float m=step(f,o);
+vec2 u=vec2((col+vUv.x)/9.,1.-off-(1.-vUv.y)*win);vec3 c=texture2D(tex,u).rgb*1.12;
+vec3 dk=vec3(.012,.02,.03)+vec3(.0,.05,.09)*step(f,.07)*(1.-o);
+float edge=smoothstep(.05,0.,abs(f-o))*step(.01,o)*step(o,.99);
+c=mix(dk,c,m)+vec3(.95,.9,.8)*edge*.7;c*=exp(-pow(vD*.016,2.));gl_FragColor=vec4(c,1.);}`;
+
+let tex;
+function bend(m,c){const p=m.geometry.attributes.position,bx=m.userData.bx,r=m.userData.R;
+if(c<.003)for(let i=0;i<p.count;i++){p.setX(i,bx[i]);p.setZ(i,0)}
+else{const rr=r/c;for(let i=0;i<p.count;i++){const a=bx[i]/rr;p.setX(i,rr*Math.sin(a));p.setZ(i,rr*(1-Math.cos(a)))}}
+p.needsUpdate=true;m.geometry.computeBoundingSphere()}
+function mkScreen(w,h,rad,mat){const geo=new THREE.PlaneGeometry(w,h,24,1),m=new THREE.Mesh(geo,mat);m.userData.bx=Float32Array.from(geo.attributes.position.array.filter((_,i)=>i%3==0));m.userData.R=rad;bend(m,1);return m}
+
+const rings=[],screens=[],NR=7,W=2.6,H=1.7;
+function build(){
+tex=new THREE.CanvasTexture(cv);tex.anisotropy=LOW?2:4;
+for(let r=0;r<NR;r++){const rad=9.6-r*.85,n=Math.round(2*Math.PI*rad/(LOW?4:3.3)),grp=new THREE.Group();grp.position.y=-3-r*4;scene.add(grp);rings.push({grp,dir:r%2?-1:1,k:r});
+for(let s=0;s<n;s++){const th=s/n*Math.PI*2,idx=(s+r*2)%9,slot=new THREE.Group();slot.position.set(Math.sin(th)*rad,0,Math.cos(th)*rad);slot.rotation.y=th+Math.PI;grp.add(slot);
+const mat=new THREE.ShaderMaterial({uniforms:{tex:{value:tex},col:{value:idx},off:{value:0},win:{value:WIN},glow:{value:0}},vertexShader:VS,fragmentShader:FS_SCREEN});
+const m=mkScreen(W,H,rad,mat);Object.assign(m.userData,{slot,idx,ph:Math.random(),hv:0});slot.add(m);screens.push(m)}}
+/* big zoetrope screen */
+const zm=new THREE.ShaderMaterial({uniforms:{tex:{value:tex},col:{value:0},off:{value:0},win:{value:.11},open:{value:0}},vertexShader:VS,fragmentShader:FS_ZOE});
+big=mkScreen(5.8,3.6,3.6,zm);big.position.set(0,-28.7,-3.7);scene.add(big);
+/* figure + pool */
+const mat=new THREE.MeshStandardMaterial({color:0x1a1d22,roughness:.5,metalness:.3});
+fig=new THREE.Group();fig.position.set(0,-31.6,-.3);scene.add(fig);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.2,.36,1.4,18),mat);body.position.y=.95;fig.add(body);
+head=new THREE.Group();head.position.y=1.82;fig.add(head);head.add(new THREE.Mesh(new THREE.SphereGeometry(.19,18,14),mat));
+const vz=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.06),new THREE.MeshBasicMaterial({color:0xcfe3f2}));vz.position.set(0,.02,.17);head.add(vz);
+const sp=new THREE.SpotLight(0x003153,16,14,.5,.6,1);sp.position.set(0,-24.5,.4);sp.target=fig;scene.add(sp);
+const pc=document.createElement('canvas');pc.width=pc.height=256;const pg=pc.getContext('2d'),gr=pg.createRadialGradient(128,128,4,128,128,128);gr.addColorStop(0,'rgba(30,120,190,.95)');gr.addColorStop(.45,'rgba(0,49,83,.7)');gr.addColorStop(1,'rgba(0,49,83,0)');pg.fillStyle=gr;pg.fillRect(0,0,256,256);
+const pool=new THREE.Mesh(new THREE.PlaneGeometry(5.2,5.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pc),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));pool.rotation.x=-Math.PI/2;pool.position.y=-31.55;scene.add(pool)}
+let big,fig,head;
+
+/* post */
+const LENS={uniforms:{tDiffuse:{value:null},t:{value:0},v:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:`uniform sampler2D tDiffuse;uniform float t,v;varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 d=vUv-.5;float r=length(d);vec2 dir=d*v*.14;vec3 c=vec3(0.);
+for(int i=0;i<6;i++){float k=float(i)/6.*(.4+r*2.);c+=vec3(texture2D(tDiffuse,vUv-dir*k*1.05).r,texture2D(tDiffuse,vUv-dir*k).g,texture2D(tDiffuse,vUv-dir*k*.95).b);}
+c/=6.;c*=1.-smoothstep(.35,.95,r)*.7;c+=(h(vUv*vec2(1731.,911.)+t)-.5)*.075;gl_FragColor=vec4(c,1.);}`};
+let comp,bloom,lens;
+try{comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.85,.7,.22);comp.addPass(bloom);lens=new THREE.ShaderPass(LENS);lens.renderToScreen=true;comp.addPass(lens)}catch(e){comp=null}
+
+/* ---------- type ---------- */
+let nch=0;
+function split(el,txt){el.setAttribute('aria-label',txt.replace('\n',' '));nch=0;el.innerHTML=txt.split('\n').map(l=>[...l].map(c=>c==' '?' ':`<span class="ch" aria-hidden="true" style="--i:${nch++}">${c}</span>`).join('')).join('<br>')}
+document.querySelectorAll('[data-t]').forEach(e=>split(e,e.dataset.t));split($('#gt'),'The Well');$('#gate').classList.add('on');
+const caps=[...document.querySelectorAll('.cap')];
+
+/* ---------- interaction ---------- */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(0,0),tip=$('#tip');let usePtr=false,hover=null,sel=null,px=0,py=0;
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){usePtr=true;mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);px=e.clientX;py=e.clientY}});
+function pick(x,y,list){ray.setFromCamera({x,y},cam);const h=ray.intersectObjects(list,false);return h.length?h[0].object:null}
+function release(){if(sel&&sel.dir){sel.dir=0;tick(.8,.6)}}
+addEventListener('click',e=>{if(!started)return;if(sel){release();return}const m=pick(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1,screens);
+if(m){scene.attach(m);sel={m,slot:m.userData.slot,p:0,dir:1};tick(1,.5);tick(.7,.8);navigator.vibrate&&navigator.vibrate(14)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')release()});
+
+/* ---------- state ---------- */
+let fe=.033,fcT=-3,fc=0,lastDep=-1,hitC=null,target=0,ps=0,vel=0,play=0,last=performance.now(),tAcc=0,zi=-1,zt=0,yaw=0,started=false,capState=[],fogK=0;
+addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;target=m>0?scrollY/m:0},{passive:true});
+function announce(i){const s=SITES[i];const e=$('#zn');$('#zk').textContent=s.k;e.parentElement.classList.remove('on');split(e,s.n);setTimeout(()=>e.parentElement.classList.add('on'),40);
+for(let k=0;k<14;k++)setTimeout(()=>tick(.35+k%3*.1,1+k*.04),k*38)}
+const V1=new THREE.Vector3(),BL=[],depEl=$('#dep'),hp=new THREE.Vector3(),tp=new THREE.Vector3(),hq=new THREE.Quaternion(),dirv=new THREE.Vector3(),lk=new THREE.Vector3(),up=new THREE.Vector3();
+
+function frame(now){requestAnimationFrame(frame);if(now-last<31)return;const dt=Math.min(.05,(now-last)/1000||.016);last=now;const time=now/1000;
+fc++;fe+=(dt-fe)*.05;fcT+=dt;if(fcT>1.2){fcT=0;if(fe>.041&&PR>.6){PR=Math.max(.6,PR-.15);applySize()}else if(fe<.0345&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);applySize()}}
+const prev=ps;ps+=(target-ps)*Math.min(1,dt*5);const raw=Math.abs(ps-prev)/Math.max(dt,.001);
+vel+=(clamp(raw*10)-vel)*Math.min(1,dt*6);const rv=reduce?vel*.3:vel;
+play+=dt*.015+vel*dt*1.1;
+/* camera */
+const d=clamp(ps/.56),a=ps*10,b=sm((ps-.5)/.1),k=sm((ps-.9)/.1);
+let y=lerp(5,-20,d),cx=-Math.sin(a)*1.2,cz=-Math.cos(a)*1.2;lk.set(Math.sin(a)*7,y-2.5,Math.cos(a)*7);
+let px_=lerp(cx,0,b),pz=lerp(cz,3.4,b),py_=lerp(y,-27.8,b);lk.lerp(V1.set(0,-29.4,-1.2),b);
+py_=lerp(py_,40,k);pz=lerp(pz,0,k);px_=lerp(px_,0,k);lk.lerp(V1.set(0,-10,0),k);
+cam.position.set(px_,py_,pz);up.set(0,1-k,-k).normalize();cam.up.copy(up);cam.lookAt(lk);
+const fv=lerp(66,52,k);if(Math.abs(cam.fov-fv)>.01){cam.fov=fv;cam.updateProjectionMatrix()}
+cl.position.copy(cam.position);const dp=Math.max(0,Math.round(-py_));if(dp!==lastDep){lastDep=dp;depEl.textContent='Depth '+dp+' m'}
+/* rings */
+let spin=0;for(const r of rings){const s=r.dir*(.05*(1+r.k*.7)+rv*(1+r.k*1.1)*1.5);r.grp.rotation.y+=s*dt;spin+=Math.abs(s)}
+if(AC){tAcc+=(spin*dt*7);if(tAcc>1){tAcc=0;tick(.25+vel*.5,.8+vel*.6)}
+windG.gain.setTargetAtTime(.015+vel*.35+k*.12,AC.currentTime,.12);windF.frequency.setTargetAtTime(320+vel*1500+k*500,AC.currentTime,.12)}
+/* hover */
+const mx=usePtr?mouse.x:0,my=usePtr?mouse.y:0;let hit=null;
+if(!BL.length)BL.push(big);if(!sel&&(usePtr||fc%3==0)){hover=pick(mx,my,screens);hitC=hover||(ps>.45?pick(mx,my,BL):null)}hit=hitC;
+for(const m of screens){const t=(m===hover)?1:0;m.userData.hv+=(t-m.userData.hv)*Math.min(1,dt*8);const u=m.material.uniforms;u.glow.value=m.userData.hv;
+u.off.value=((play*(.6+m.userData.idx*.04)+m.userData.ph)%1)*(1-WIN)}
+if(sel){const m=sel.m,u=m.material.uniforms;sel.p+=((sel.dir?1:0)-sel.p)*Math.min(1,dt*4.2);const kk=sm(sel.p);u.glow.value=Math.max(u.glow.value,kk);
+sel.slot.getWorldPosition(hp);sel.slot.getWorldQuaternion(hq);cam.getWorldDirection(dirv);tp.copy(cam.position).addScaledVector(dirv,4.6);
+m.position.lerpVectors(hp,tp,kk);m.quaternion.slerpQuaternions(hq,cam.quaternion,kk);
+m.scale.setScalar(lerp(1,Math.min(2.4,cam.aspect*4.85*.88/W),kk));bend(m,1-sm((sel.p-.15)/.75));
+const s=SITES[m.userData.idx];tip.textContent=s.n+' · '+s.k+' · click to put it back';tip.style.left='50%';tip.style.top='auto';tip.style.bottom='calc(5vh + env(safe-area-inset-bottom,0px))';tip.style.transform='translateX(-50%)';tip.style.opacity=1;
+if(!sel.dir&&sel.p<.004){sel.slot.add(m);m.position.set(0,0,0);m.quaternion.identity();m.scale.setScalar(1);bend(m,1);sel=null}}
+else if(hover&&usePtr){const s=SITES[hover.userData.idx];tip.textContent=s.n+' · '+s.k;tip.style.transform='none';tip.style.bottom='auto';tip.style.left=px+16+'px';tip.style.top=py+16+'px';tip.style.opacity=1;$('#c').style.cursor='pointer'}
+else{tip.style.opacity=0;$('#c').style.cursor=''}
+/* zoetrope */
+const want=ps<.56?0:Math.min(8,Math.floor((ps-.56)/.32*9));
+if(want!==zi){zi=want;zt=0;big.material.uniforms.col.value=zi;if(started)announce(zi)}
+zt+=dt;big.material.uniforms.open.value=Math.min(1,zt/1.2);big.material.uniforms.off.value=((time*.04)%1)*(1-.11);
+/* figure */
+if(hit){(hit===big?big:(hit.userData.slot||hit)).getWorldPosition(tp)}else tp.copy(cam.position);
+const dx=tp.x-fig.position.x,dz=tp.z-fig.position.z,want_y=Math.atan2(dx,dz);let df=Math.atan2(Math.sin(want_y-yaw),Math.cos(want_y-yaw));yaw+=df*Math.min(1,dt*3.5);fig.rotation.y=yaw;
+const tilt=clamp(-Math.atan2(tp.y-(fig.position.y+1.8),Math.hypot(dx,dz)),-.5,.4);head.rotation.x+=(tilt-head.rotation.x)*Math.min(1,dt*4);
+/* captions */
+caps.forEach((c,i)=>{const on=ps>=+c.dataset.a&&ps<=+c.dataset.b&&started;if(capState[i]!==on){capState[i]=on;c.classList.toggle('on',on)}});
+/* post */
+if(lens){lens.uniforms.t.value=time%100;lens.uniforms.v.value=reduce?0:clamp(vel*1.1+k*.5);bloom.strength=.8+k*.5}
+comp?comp.render():R.render(scene,cam)}
+
+let rw=innerWidth,rh=innerHeight;
+function applySize(){R.setPixelRatio(PR);R.setSize(rw,rh,false);if(comp){comp.setPixelRatio(PR);comp.setSize(rw,rh)}cam.aspect=rw/rh;cam.updateProjectionMatrix()}
+addEventListener('resize',()=>{if(innerWidth!==rw||Math.abs(innerHeight-rh)>150){rw=innerWidth;rh=innerHeight;applySize()}});
+addEventListener('orientationchange',()=>setTimeout(()=>{rw=innerWidth;rh=innerHeight;applySize()},300));
+
+function enter(sound){if(!built)return;started=true;if(sound)startAudio();$('#gate').classList.add('out');$('#gate').classList.remove('on');document.body.classList.remove('lock');announce(zi<0?0:zi);capState=[]}
+let built=false;
+$('#bs').onclick=()=>enter(true);$('#bq').onclick=()=>enter(false);
+document.addEventListener('visibilitychange',()=>{fe=.033;fcT=-3;last=performance.now();if(AC)document.hidden?AC.suspend():AC.resume()});
+Promise.race([Promise.all([document.fonts.load('700 40px "Bodoni Moda"'),document.fonts.load('500 26px "Bodoni Moda"'),document.fonts.load('400 14px Jost'),document.fonts.load('500 15px Jost')]),new Promise(r=>setTimeout(r,3000))]).then(()=>{
+for(let i=0;i<9;i++)drawSite(i);build();built=true;$('#bs').disabled=$('#bq').disabled=false;$('#bs').focus();requestAnimationFrame(frame)});
+</script></body></html>
